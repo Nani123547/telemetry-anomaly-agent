@@ -104,14 +104,28 @@ footer { display: none !important; }
   font-size: 11px; color: #63747d; letter-spacing: 0.3px;
 }
 
-.about-overlay {
-  position: fixed; inset: 0; background: #05080ccc;
-  display: grid; place-items: center; padding: 24px; z-index: 10000;
-  backdrop-filter: blur(4px);
+#about-wrap {
+  position: fixed !important; inset: 0; z-index: 10000; padding: 24px;
+  background: #05080ccc; backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
 }
-.about-overlay[hidden] { display: none !important; }
+#about-wrap:not(.hide):not([style*="display: none"]):not([style*="display:none"]) {
+  display: flex !important;
+}
+#about-wrap.hide,
+#about-wrap[style*="display: none"],
+#about-wrap[style*="display:none"] {
+  display: none !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+#about-wrap .about-modal { margin: 0 auto; max-width: 640px; }
+#about-wrap button {
+  width: auto !important; max-width: 240px; margin: 12px auto 0 !important; display: block !important;
+}
+#about-open-btn { max-width: 180px; margin: 8px 0 4px !important; }
 .about-modal {
-  width: min(640px, 100%); max-height: min(88vh, 820px); overflow: auto;
+  width: min(640px, 100%); max-height: min(80vh, 820px); overflow: auto;
   background: #121a1f; border: 1px solid #2d3c42; border-radius: 14px;
   padding: 28px 28px 22px; box-shadow: 0 24px 80px #00000088; color: #c5d3d9;
 }
@@ -153,109 +167,36 @@ button.primary, .primary {
 }
 """
 
-ABOUT_MODAL_HTML = f"""
-<div id="about-overlay" class="about-overlay" role="presentation">
-  <div class="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
-    <div class="about-kicker">PROJECT BRIEF · PORTFOLIO DEMO</div>
-    <h2 id="about-title">Telemetry Anomaly Agent</h2>
-    <p class="about-byline">Built by <strong>{AUTHOR}</strong> · {AUTHOR_ROLE}</p>
-    <p class="about-lead">
-      An evidence-first investigation demo for <strong>synthetic pump sensor data</strong>.
-      Shared analysis tools power a dashboard, REST API, and MCP server.
-      An optional Groq agent may only call those tools — it cannot invent readings.
-      Offline mode runs a fixed workflow with <strong>no API key</strong>.
-    </p>
-
-    <h3>What this project is</h3>
-    <ul>
-      <li>Three deterministic pump cycles (temperature, pressure, vibration)</li>
-      <li>Isolation Forest trained on a <em>separate</em> healthy baseline (not the demo faults)</li>
-      <li>Charts that mark multivariate outliers and show a tool-call trace</li>
-      <li>One tool contract reused by UI, REST, agent, and MCP</li>
-    </ul>
-
-    <h3>How to try it (30 seconds)</h3>
-    <ul>
-      <li>Pick <strong>cycle-002</strong> and sensor <strong>pressure</strong> on Sensor overview</li>
-      <li>Open <strong>Ask the agent</strong> → keep Offline demo → ask about pressure in cycle-002</li>
-      <li>Expand <strong>Tool execution trace</strong> to see list → query → detect → chart</li>
-      <li>Optional: enable Groq mode only if a server key is configured</li>
-    </ul>
-
-    <h3>What this is not</h3>
-    <ul>
-      <li>Not live plant monitoring or a safety system</li>
-      <li>Not failure probabilities — scores are outlier scores only</li>
-      <li>Not legal or maintenance advice for real equipment</li>
-    </ul>
-
-    <p class="about-foot">
-      Built for interviews and portfolio review: grounded tools, honest limits, free-tier friendly hosting.
-    </p>
-    <div class="about-actions">
-      <button type="button" class="about-primary" id="about-close">Got it — continue</button>
-    </div>
-  </div>
+ABOUT_BODY_HTML = f"""
+<div class="about-modal" role="dialog" aria-labelledby="about-title">
+  <div class="about-kicker">PROJECT BRIEF · PORTFOLIO DEMO</div>
+  <h2 id="about-title">Telemetry Anomaly Agent</h2>
+  <p class="about-byline">Built by <strong>{AUTHOR}</strong> · {AUTHOR_ROLE}</p>
+  <p class="about-lead">
+    Evidence-first demo for <strong>synthetic pump sensor data</strong>.
+    Shared tools power the dashboard, REST API, and MCP. Optional Groq may only call those tools.
+    Offline mode needs <strong>no API key</strong>.
+  </p>
+  <h3>What this is</h3>
+  <ul>
+    <li>Three pump cycles · Isolation Forest on a separate healthy baseline</li>
+    <li>Charts + tool-call trace · one tool contract for UI / REST / agent / MCP</li>
+  </ul>
+  <h3>Try it</h3>
+  <ul>
+    <li>cycle-002 + pressure · Ask the agent (Offline) · open Tool execution trace</li>
+  </ul>
+  <h3>Not this</h3>
+  <ul>
+    <li>Not live monitoring · scores are not failure probabilities</li>
+  </ul>
+  <p class="about-foot">Portfolio demo for interviews — grounded tools, honest limits.</p>
 </div>
 """
-
-ABOUT_HEAD_JS = """
-<script>
-(function () {
-  function wire() {
-    var overlay = document.getElementById('about-overlay');
-    if (!overlay) return;
-    var closeBtn = document.getElementById('about-close');
-    var openBtn = document.getElementById('about-open');
-    function show() {
-      overlay.hidden = false;
-      document.body.classList.add('about-open');
-    }
-    function hide() {
-      overlay.hidden = true;
-      document.body.classList.remove('about-open');
-      try { sessionStorage.setItem('taa_about_seen', '1'); } catch (e) {}
-    }
-    if (closeBtn && !closeBtn._taa) {
-      closeBtn._taa = true;
-      closeBtn.addEventListener('click', hide);
-    }
-    if (openBtn && !openBtn._taa) {
-      openBtn._taa = true;
-      openBtn.addEventListener('click', show);
-    }
-    if (!overlay._taaBackdrop) {
-      overlay._taaBackdrop = true;
-      overlay.addEventListener('click', function (ev) {
-        if (ev.target === overlay) hide();
-      });
-    }
-    if (!document._taaEsc) {
-      document._taaEsc = true;
-      document.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Escape' && overlay && !overlay.hidden) hide();
-      });
-    }
-    var seen = false;
-    try { seen = sessionStorage.getItem('taa_about_seen') === '1'; } catch (e) {}
-    if (!seen) show();
-    else overlay.hidden = true;
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
-  else wire();
-  setTimeout(wire, 400);
-  setTimeout(wire, 1200);
-})();
-</script>
-"""
-
 HEADER_HTML = f"""
 <div id="shell-header">
   <div class="brand"><span class="brand-icon">TA</span> TELEMETRY ANOMALY AGENT</div>
-  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-    <button type="button" id="about-open" class="about-link-btn">About this build</button>
-    <span class="status"><span class="dot"></span> EVIDENCE, NOT GUESSWORK</span>
-  </div>
+  <span class="status"><span class="dot"></span> EVIDENCE, NOT GUESSWORK</span>
 </div>
 <section id="hero">
   <div class="eyebrow">OPERATIONS INTELLIGENCE · SYNTHETIC DEMO</div>
@@ -334,7 +275,11 @@ def run_investigation(question: str, cycle: str, mode: str, sensor: str):
 
 def build_ui() -> gr.Blocks:
     with gr.Blocks(title="Telemetry Anomaly Agent") as ui:
-        gr.HTML(ABOUT_MODAL_HTML)
+        about_open = gr.State(True)
+        with gr.Column(visible=True, elem_id="about-wrap") as about_wrap:
+            gr.HTML(ABOUT_BODY_HTML)
+            about_close = gr.Button("Got it — continue", variant="primary", elem_id="about-close")
+        about_btn = gr.Button("About this build", elem_id="about-open-btn", size="sm")
         gr.HTML(HEADER_HTML)
         with gr.Row():
             cycle = gr.Dropdown(
@@ -395,5 +340,13 @@ def build_ui() -> gr.Blocks:
         )
         ui.load(overview, [cycle, sensor], [metrics, chart, table])
 
+        def _close_about():
+            return gr.update(visible=False), False
+
+        def _open_about():
+            return gr.update(visible=True), True
+
+        about_close.click(_close_about, outputs=[about_wrap, about_open])
+        about_btn.click(_open_about, outputs=[about_wrap, about_open])
         download.click(export_csv, [cycle], [download])
     return ui

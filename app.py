@@ -6,11 +6,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from telemetry.api import create_api  # noqa: E402
-from telemetry.ui import ABOUT_HEAD_JS, CSS, build_ui  # noqa: E402
+from telemetry.ui import CSS, build_ui  # noqa: E402
 
 app = gr.mount_gradio_app(
     create_api(), build_ui(), path="/",
-    head=ABOUT_HEAD_JS,
     theme=gr.themes.Soft(
         primary_hue="green",
         secondary_hue="slate",
