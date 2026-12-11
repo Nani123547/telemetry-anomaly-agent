@@ -56,7 +56,7 @@ Open http://127.0.0.1:7860. Offline demo works without a key.
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `GROQ_API_KEY` | No | Enables live tool-calling agent |
-| `GROQ_MODEL` | No | Default `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | No | Default `openai/gpt-oss-120b` |
 | `MCP_ALLOWED_HOSTS` | For public MCP | Comma-separated hostnames (no scheme) |
 | `RENDER_EXTERNAL_HOSTNAME` | Auto on Render | Used for MCP host allowlist when present |
 | `PORT` | Auto on host | Uvicorn listen port |

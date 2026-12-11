@@ -92,10 +92,14 @@ def demo_investigation(question: str, cycle: str) -> dict:
     return {"mode": "demo", "answer": answer, "trace": trace, "charts": charts}
 
 
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+
+
 def groq_investigation(question: str, cycle: str, client=None) -> dict:
-    key = os.getenv("GROQ_API_KEY")
+    key = (os.getenv("GROQ_API_KEY") or "").strip()
     if not key and client is None:
         raise ValueError("GROQ_API_KEY is not configured. Use offline demo or set it in the environment.")
+    model = (os.getenv("GROQ_MODEL") or DEFAULT_GROQ_MODEL).strip()
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT + f"\nSelected cycle: {cycle}."},
         {"role": "user", "content": question},
@@ -103,22 +107,38 @@ def groq_investigation(question: str, cycle: str, client=None) -> dict:
     trace, charts = [], []
     owned_client = client is None
     if owned_client:
-        client = httpx.Client(timeout=45.0)
+        client = httpx.Client(timeout=60.0)
     try:
         for _ in range(MAX_ROUNDS):
+            payload = {
+                "model": model,
+                "messages": messages,
+                "tools": tool_definitions(),
+                "tool_choice": "auto",
+                "temperature": 0.1,
+                "max_tokens": 1400,
+            }
+            if model.startswith("openai/gpt-oss"):
+                payload["reasoning_effort"] = "low"
             response = client.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {key}"},
-                json={
-                    "model": os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
-                    "messages": messages,
-                    "tools": tool_definitions(),
-                    "tool_choice": "auto",
-                    "temperature": 0.1,
-                    "max_tokens": 1400,
-                },
+                json=payload,
             )
-            response.raise_for_status()
+            if response.is_error:
+                code = response.status_code
+                if code in (401, 403):
+                    raise ValueError("Groq rejected the API key. Check GROQ_API_KEY on the host.")
+                if code in (400, 404):
+                    raise ValueError(
+                        f"Groq rejected model {model!r}. Set GROQ_MODEL to a current tool-capable id "
+                        f"(default {DEFAULT_GROQ_MODEL})."
+                    )
+                if code == 429:
+                    raise ValueError("Groq rate limit or quota exceeded. Retry later or use offline demo.")
+                raise ValueError(
+                    f"Groq request failed (HTTP {code}). Check credentials, model, network, and quota."
+                )
             message = response.json()["choices"][0]["message"]
             calls = message.get("tool_calls") or []
             if not calls:
@@ -146,11 +166,10 @@ def groq_investigation(question: str, cycle: str, client=None) -> dict:
                     result = _execute(name, arguments, trace, charts)
                 messages.append({
                     "role": "tool", "tool_call_id": call["id"],
-                    "name": name, "content": json.dumps(result),
+                    "content": json.dumps(result),
                 })
         raise ValueError("Investigation step limit reached. Ask a narrower question.")
     except httpx.HTTPError:
-        # Do not expose provider payloads, authorization headers, or request objects.
         raise ValueError(
             "Groq request failed. Check credentials, model availability, network, and quota."
         ) from None
@@ -159,6 +178,7 @@ def groq_investigation(question: str, cycle: str, client=None) -> dict:
     finally:
         if owned_client:
             client.close()
+
 
 
 def investigate(question: str, cycle: str = "latest", mode: str = "demo") -> dict:

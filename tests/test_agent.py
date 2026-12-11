@@ -103,7 +103,7 @@ def test_provider_error_is_sanitized():
         return httpx.Response(429, json={"error": "provider detail"})
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        with pytest.raises(ValueError, match="Groq request failed") as error:
+        with pytest.raises(ValueError, match="rate limit or quota") as error:
             groq_investigation("Check telemetry", "latest", client=client)
     assert "provider detail" not in str(error.value)
 
