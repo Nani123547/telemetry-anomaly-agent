@@ -163,12 +163,13 @@ def figure(cycle: str = "latest", sensor: Sensor = "temperature") -> go.Figure:
     chart.add_hrect(
         y0=float(nominal.mean() - 3 * nominal.std()),
         y1=float(nominal.mean() + 3 * nominal.std()),
-        fillcolor="#38bdf8", opacity=0.10, line_width=0,
+        fillcolor="#a5edc0", opacity=0.10, line_width=0,
         annotation_text="Nominal mean ± 3σ (reference, not detector threshold)",
     )
     chart.update_layout(
         title=f"{args.sensor.title()} · {args.cycle}",
-        template="plotly_dark", paper_bgcolor="#111827", plot_bgcolor="#111827",
+        template="plotly_dark", paper_bgcolor="#0c1115", plot_bgcolor="#141c21",
+        font={"color": "#dce4e6"},
         xaxis_title="Time (UTC)", yaxis_title=f"{args.sensor.title()} ({SENSORS[args.sensor]['unit']})",
         legend={"orientation": "h"}, margin={"l": 55, "r": 20, "t": 75, "b": 45},
     )
